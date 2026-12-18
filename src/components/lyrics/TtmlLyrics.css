@@ -1,0 +1,292 @@
+.ttml-lyrics {
+	/* Theme hooks */
+	--ttml-active: rgba(255, 255, 255, 1);
+	--ttml-inactive: rgba(255, 255, 255, 0.3);
+	--ttml-sub: rgba(255, 255, 255, 0.3);
+	--ttml-sub-active: rgba(255, 255, 255, 0.65);
+	--ttml-font-size: 1.5rem; /* --ttml-font-size: clamp(1rem, 2vw, 2rem); */
+	--ttml-inactive-blur: 1.5px;
+	--ttml-soft-edge: 20%; /* width of the highlight's feathered edge */
+	--ttml-lift: -0.045em; /* how far a word rises as it is sung */
+	--ttml-gradient-dir: 90deg;
+
+	position: relative;
+	box-sizing: border-box;
+	height: 100%;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	font-family:
+		-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro", "Inter", "Helvetica Neue",
+		Arial, sans-serif;
+	font-size: var(--ttml-font-size);
+	font-weight: 700;
+	line-height: 1.22;
+	letter-spacing: -0.012em;
+	color: var(--ttml-inactive);
+	-webkit-font-smoothing: antialiased;
+	scrollbar-width: none;
+}
+.ttml-lyrics::-webkit-scrollbar {
+	display: none;
+}
+.ttml-lyrics[dir="rtl"] {
+	--ttml-gradient-dir: 270deg;
+}
+
+/* While the user scrolls by hand: no blur, visible scrollbar (matches the original's --inactive-gaussian-blur toggle) */
+.ttml-lyrics.is-user-scrolling {
+	--ttml-inactive-blur: 0px;
+	scrollbar-width: thin;
+}
+.ttml-lyrics.is-user-scrolling::-webkit-scrollbar {
+	display: block;
+	width: 6px;
+}
+.ttml-lyrics.is-user-scrolling::-webkit-scrollbar-thumb {
+	background: rgba(255, 255, 255, 0.2);
+	border-radius: 3px;
+}
+
+/* ---------------- Lines ---------------- */
+
+.ttml-line {
+	margin: 0 -0.4em;
+	padding: 0.32em 0.4em;
+	border-radius: 0.35em;
+	cursor: pointer;
+	outline: none;
+	transform: scale(0.965);
+	transform-origin: left center;
+	filter: blur(var(--ttml-inactive-blur));
+	transition:
+		transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1),
+		filter 0.55s ease,
+		opacity 0.55s ease,
+		background-color 0.2s ease;
+}
+.ttml-lyrics[dir="rtl"] .ttml-line {
+	transform-origin: right center;
+}
+
+.ttml-line.is-start {
+	text-align: start;
+	padding-inline-end: 12%;
+}
+.ttml-line.is-end {
+	text-align: end;
+	padding-inline-start: 12%;
+	transform-origin: right center;
+}
+.ttml-lyrics[dir="rtl"] .ttml-line.is-end {
+	transform-origin: left center;
+}
+
+.ttml-line.is-active {
+	transform: scale(1);
+	filter: none;
+}
+.ttml-line.is-section-start {
+	margin-top: 0.7em;
+}
+
+.ttml-line:hover,
+.ttml-line:focus-visible {
+	background-color: rgba(255, 255, 255, 0.07);
+	filter: none;
+}
+
+/* Line-synced lyrics: whole line lights up */
+.ttml-line.is-line-synced .ttml-text {
+	color: var(--ttml-inactive);
+	transition: color 0.35s ease;
+}
+.ttml-line.is-line-synced.is-active .ttml-text {
+	color: var(--ttml-active);
+}
+
+/* ---------------- Words ---------------- */
+
+/* Syllables of one word stay together and the word wraps as a unit. If the word alone is
+   wider than the line (long words, or CJK/Thai lines with no spaces), the group shrinks to
+   the line width and wraps between syllables instead of overflowing. */
+.ttml-group {
+	display: inline-flex;
+	flex-wrap: wrap;
+	max-width: 100%;
+	white-space: nowrap;
+	vertical-align: baseline;
+}
+.ttml-line.is-end .ttml-group {
+	justify-content: flex-end;
+}
+
+.ttml-word {
+	display: inline-block;
+	color: transparent;
+	/* Feathered left-to-right fill driven by --p (0..1) */
+	background-image: linear-gradient(
+		var(--ttml-gradient-dir),
+		var(--ttml-active)
+			calc(var(--p, 0) * (100% + var(--ttml-soft-edge)) - var(--ttml-soft-edge)),
+		var(--ttml-inactive) calc(var(--p, 0) * (100% + var(--ttml-soft-edge)))
+	);
+	-webkit-background-clip: text;
+	background-clip: text;
+	transform: translateY(calc(var(--p, 0) * var(--ttml-lift)));
+	transition: transform 0.3s ease-out;
+	will-change: transform;
+}
+.ttml-line:not(.is-active) .ttml-word {
+	transform: none;
+}
+
+.ttml-word.is-sustain {
+	filter: drop-shadow(
+		0 0 calc(var(--glow, 0) * 0.28em) rgba(255, 255, 255, calc(var(--glow, 0) * 0.55))
+	);
+	transform: translateY(calc(var(--p, 0) * var(--ttml-lift)))
+		scale(calc(1 + var(--glow, 0) * 0.035));
+}
+
+/* ---------------- Background vocals & sub-lines ---------------- */
+
+.ttml-bg {
+	font-size: 0.62em;
+	font-weight: 600;
+	margin-top: 0.2em;
+}
+.ttml-line.is-line-synced .ttml-bg .ttml-text {
+	color: var(--ttml-inactive);
+}
+.ttml-line.is-line-synced.is-active .ttml-bg .ttml-text {
+	color: var(--ttml-active);
+}
+
+.ttml-sub {
+	font-size: 0.52em;
+	font-weight: 600;
+	line-height: 1.3;
+	margin-top: 0.3em;
+	color: var(--ttml-sub);
+	transition: color 0.4s ease;
+}
+.ttml-line.is-active .ttml-sub {
+	color: var(--ttml-sub-active);
+}
+.ttml-sub.is-bg {
+	font-size: 0.42em;
+}
+.ttml-sub .ttml-word {
+	--ttml-lift: 0em;
+}
+
+/* ---------------- Interlude dots ---------------- */
+
+.ttml-interlude {
+	height: 0;
+	opacity: 0;
+	overflow: hidden;
+	transition:
+		height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+		opacity 0.35s ease;
+}
+.ttml-interlude.is-active {
+	height: 1.5em;
+	opacity: 1;
+}
+.ttml-interlude.is-exiting {
+	opacity: 0;
+}
+
+.ttml-dots {
+	display: flex;
+	gap: 0.28em;
+	align-items: center;
+	height: 1.5em;
+	padding-inline-start: 0.05em;
+	transform-origin: left center;
+	animation: ttml-breathe 2.4s ease-in-out infinite;
+}
+.ttml-lyrics.is-paused .ttml-dots {
+	animation-play-state: paused;
+}
+.ttml-dot {
+	width: 0.34em;
+	height: 0.34em;
+	border-radius: 50%;
+	background: var(--ttml-active);
+	opacity: calc(0.25 + var(--d, 0) * 0.75);
+	transform: scale(calc(0.85 + var(--d, 0) * 0.2));
+	transition:
+		opacity 0.2s linear,
+		transform 0.2s linear;
+}
+@keyframes ttml-breathe {
+	0%,
+	100% {
+		transform: scale(0.94);
+	}
+	50% {
+		transform: scale(1.06);
+	}
+}
+
+/* ---------------- Static lyrics ---------------- */
+
+.ttml-static {
+	padding: 1.5rem 0;
+	color: var(--ttml-active);
+	font-size: 0.7em;
+	line-height: 1.4;
+}
+.ttml-static-section + .ttml-static-section {
+	margin-top: 1.2em;
+}
+.ttml-static-line {
+	margin: 0.1em 0;
+}
+.ttml-static .ttml-bg {
+	color: var(--ttml-sub-active);
+}
+
+/* ---------------- Credits & status ---------------- */
+
+.ttml-credits {
+	font-size: 0.4em;
+	font-weight: 500;
+	margin: 2.2em 0 0;
+	color: var(--ttml-sub);
+	filter: none;
+}
+
+.ttml-status {
+	height: 100%;
+	margin: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	font-size: 12px;
+	font-weight: 400;
+	line-height: 1.25;
+	color: var(--ttml-sub-active);
+}
+.ttml-status p {
+	margin: 0.2em 0;
+}
+.ttml-status-title {
+	font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ttml-line,
+	.ttml-word,
+	.ttml-interlude,
+	.ttml-dot {
+		transition: none;
+	}
+	.ttml-dots {
+		animation: none;
+	}
+}
